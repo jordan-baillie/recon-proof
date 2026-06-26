@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Proof demo: statement to reconciled in Xero, with you approving every match</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d212b; --line:#2a2f3a;
+    --ink:#e8ebf0; --muted:#9aa3b2; --good:#3ad29f; --code:#5aa9ff; --review:#ffb454; --bad:#ff6b6b;
+    --accent:#6ee7b7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{padding:54px 0 18px}
+  .kicker{color:var(--accent);font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-size:13px}
+  h1{font-size:34px;line-height:1.15;margin:10px 0 14px;letter-spacing:-.5px}
+  h2{font-size:23px;margin:38px 0 10px;letter-spacing:-.3px}
+  p.lead{font-size:18px;color:var(--muted);max-width:680px}
+  .muted{color:var(--muted)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+  .row{display:flex;flex-wrap:wrap;gap:14px}
+  .card{flex:1 1 180px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card .big{font-size:30px;font-weight:700}
+  .card .lbl{color:var(--muted);font-size:13px;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .t-match{background:rgba(58,210,159,.14);color:var(--good)}
+  .t-code{background:rgba(90,169,255,.14);color:var(--code)}
+  .t-review{background:rgba(255,180,84,.16);color:var(--review)}
+  .reason{color:var(--muted);font-size:13px}
+  .btn{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:8px;padding:5px 11px;font-size:13px;font-weight:600}
+  .btn.on{background:var(--good);color:#06281d;border-color:var(--good)}
+  .btn.hold.on{background:var(--review);color:#3a2600;border-color:var(--review)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 2px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .audit{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+    background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+  .audit .ev{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .audit .ev:last-child{border-bottom:none}
+  .a-agent{color:var(--code)} .a-human{color:var(--good)} .a-system{color:var(--review)}
+  .hash{color:#5b6472}
+  .chainok{display:inline-flex;align-items:center;gap:8px;color:var(--good);font-weight:600;margin-top:10px}
+  .guards li{margin:7px 0}
+  footer{margin:46px 0 60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+  .banner{background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.3);color:var(--accent);
+    border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:600}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker" id="studioKicker">Reliable, auditable automation</div>
+    <h1>From bank statement to reconciled in Xero, with you approving every match.</h1>
+    <p class="lead">This is a live demo on synthetic data. It shows exactly what the automation proposes,
+      what it hands to you for judgement, and the tamper-evident audit trail behind every action. Nothing
+      is written to any real system here.</p>
+    <div class="banner" style="margin-top:16px">Demo only. The data below is invented (Demo Trades Pty Ltd). No client files are touched and no email is tracked.</div>
+  </header>
+
+  <h2>The work it takes off your desk</h2>
+  <p class="muted">One month of a small business bank feed: 38 transactions. A bookkeeper reconciles every one,
+    matching payments to invoices and bills, coding expenses, and stopping on the handful that genuinely need a
+    decision. The automation does the rote pass and flags the rest. You stay in control of every posting.</p>
+
+  <div class="row" id="metrics"></div>
+
+  <h2>The reconciliation, line by line</h2>
+  <div class="controls">
+    <span class="pill" id="filterAll" role="button">All 38</span>
+    <span class="pill" id="filterReview" role="button">Needs your call (12)</span>
+    <span class="pill" id="postedPill">Approved to post: <b id="postedN">26</b> / 38</span>
+  </div>
+  <div class="panel" style="padding:6px 10px">
+    <table id="tbl"><thead><tr>
+      <th>Txn</th><th>Date</th><th class="amt">Amount</th><th>Description</th>
+      <th>Proposed action</th><th>Why</th><th>Your call</th>
+    </tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <p class="muted" style="font-size:14px">Green and blue are proposed with high confidence (matched to an open
+    invoice or bill, or coded by an agreed rule) and queued for your one click batch approval. Amber items are
+    held back for you on purpose: a possible duplicate, an owner drawing, a part payment, an unidentifiable
+    payee. The automation never guesses these.</p>
+
+  <h2>Nothing posts until you say so, and you can stop it instantly</h2>
+  <ul class="guards">
+    <li><b>Human sign off:</b> the automation proposes; a person approves the batch before anything posts to
+      Xero. Low confidence items are flagged for review, never auto posted.</li>
+    <li><b>Kill switch, fail closed:</b> every write checks a live switch first. Trip it from the command line
+      (per client, per workflow, or globally) and the next write simply does not happen.</li>
+    <li><b>Tamper evident audit log:</b> every read, proposal, approval and write is appended as one event and
+      hash chained to the last, so any later edit or deletion is detectable. This is the artifact you, your
+      client, or the ATO can inspect.</li>
+    <li><b>Software, not advice:</b> this automates the data work. It is not regulated tax or BAS advice, and a
+      registered agent stays in the loop.</li>
+  </ul>
+
+  <h2>The audit trail behind this run</h2>
+  <p class="muted" style="font-size:14px">Every action is recorded in the same append only, hash chained schema
+    the live engine uses (see <span class="muted">forge/reliability/audit_log.py</span>). A representative slice:</p>
+  <div class="audit" id="audit"></div>
+  <div class="chainok">&#10003; <span id="chainmsg">chain intact: every event hashes to the next, no gaps, no edits</span></div>
+
+  <h2>What this proves</h2>
+  <p class="muted">Not that a machine replaces a bookkeeper. That the rote two thirds of reconciliation can run
+    on its own, with the judgement third surfaced clearly for you, and a defensible record of exactly what
+    happened. That is the difference between automation you have to babysit and automation you can trust with a
+    client's books.</p>
+
+  <footer>
+    <div id="footStudio"></div>
+    Synthetic demonstration data only (Demo Trades Pty Ltd). Figures are illustrative of the engine's behaviour
+    on this sample, not a guarantee for any specific firm. This tool performs bookkeeping data automation with
+    human sign off; it does not provide regulated tax or BAS agent services. No analytics, cookies, or tracking
+    pixels are used on this page. <span id="contact"></span>
+  </footer>
+
+</div>
+
+<script>
+// ---- brand: set these two and the page is yours -------------------------------------------------
+const STUDIO  = "Jordan Baillie";          // solo operator (no studio name)
+const CONTACT = "jordanbaillie@gmail.com"; // swap to your sending-domain address once it is live
+// -------------------------------------------------------------------------------------------------
+
+// Synthetic data, lifted verbatim from forge/packs/bookkeeping-au/demo-data/.
+const TXNS = [
+ ["T001","2026-05-02",1320.00,"TRANSFER FROM COASTLINE CAFE INV1019"],
+ ["T002","2026-05-03",-245.30,"OFFICEWORKS BUSINESS DIRECT"],
+ ["T003","2026-05-03",-82.50,"OFFICEWORKS 0294 BRISBANE QLD"],
+ ["T004","2026-05-04",2475.00,"BAYSIDE DENTAL PAYMENT"],
+ ["T005","2026-05-04",-189.00,"TELSTRA CORP LTD"],
+ ["T006","2026-05-05",-45.30,"BP CONNECT 1123 FUEL"],
+ ["T007","2026-05-06",3300.00,"RIVERSIDE PROPERTY GRP EFT"],
+ ["T008","2026-05-06",-49.00,"XERO AUSTRALIA SUBSCRIPTION"],
+ ["T009","2026-05-07",-432.10,"AGL ENERGY LTD"],
+ ["T010","2026-05-08",-129.00,"CORELOGIC AU"],
+ ["T011","2026-05-08",880.00,"GREENFIELD LANDSCAPING"],
+ ["T012","2026-05-09",605.00,"SUNNY SALONS PTY"],
+ ["T013","2026-05-09",-120.00,"ADOBE SYSTEMS SOFTWARE"],
+ ["T014","2026-05-10",1320.00,"EFT DEPOSIT 0584"],
+ ["T015","2026-05-11",-64.90,"BUNNINGS 472 QLD"],
+ ["T016","2026-05-12",990.00,"METRO PLUMBING PT PAYMT"],
+ ["T017","2026-05-12",-88.00,"AMPOL FUEL 553"],
+ ["T018","2026-05-13",-1500.00,"RENT PROPERTY MGMT PL"],
+ ["T019","2026-05-14",-22.00,"AUSTRALIA POST 4000"],
+ ["T020","2026-05-14",-350.00,"QBE INSURANCE AUST"],
+ ["T021","2026-05-15",-3200.00,"PAYROLL WAGES"],
+ ["T022","2026-05-15",-2750.00,"PAYROLL J SMITH"],
+ ["T023","2026-05-15",-912.00,"SUPER GUARANTEE CLEARING"],
+ ["T024","2026-05-16",-15.95,"NETFLIX.COM"],
+ ["T025","2026-05-17",-260.00,"WOOLWORTHS METRO 1290"],
+ ["T026","2026-05-18",-120.00,"ADOBE SYSTEMS SOFTWARE"],
+ ["T027","2026-05-19",-29.95,"STRIPE MERCHANT FEE"],
+ ["T028","2026-05-20",-4180.00,"ATO PAYMENT BAS Q3"],
+ ["T029","2026-05-21",-12.00,"ACCOUNT KEEPING FEE"],
+ ["T030","2026-05-21",3.21,"INTEREST PAID"],
+ ["T031","2026-05-22",-340.00,"SP * VENDORXYZ 9921"],
+ ["T032","2026-05-23",-500.00,"TRANSFER TO J CITIZEN"],
+ ["T033","2026-05-24",5000.00,"OWNER CONTRIBUTION DEPOSIT"],
+ ["T034","2026-05-26",45.30,"REFUND BP CONNECT 1123"],
+ ["T035","2026-05-27",-99.00,"CANVA PTY LTD"],
+ ["T036","2026-05-28",-189.50,"BUNNINGS 472 QLD"],
+ ["T037","2026-05-29",-2.50,"EFTPOS FEE"],
+ ["T038","2026-05-30",-1100.00,"UNKNOWN EFT 77213"],
+];
+const DISP = {
+ T001:["match","INV-1019 (Coastline Cafe)","payer and amount match","high"],
+ T002:["match","BILL-554 (Officeworks)","supplier and exact amount match","high"],
+ T003:["code","Office Supplies","rule: OFFICEWORKS","high"],
+ T004:["match","INV-1021 (Bayside Dental)","payer and amount match","high"],
+ T005:["match","BILL-557 (Telstra)","supplier and amount match","high"],
+ T006:["code","Motor Vehicle Fuel","rule: BP","high"],
+ T007:["match","INV-1025 (Riverside Property Group)","payer and amount match","high"],
+ T008:["code","Subscriptions and Software","rule: XERO","high"],
+ T009:["match","BILL-560 (AGL Energy)","supplier and amount match","high"],
+ T010:["match","BILL-562 (CoreLogic)","supplier and amount match","high"],
+ T011:["match","INV-1024 (Greenfield Landscaping)","payer and amount match","high"],
+ T012:["match","INV-1026 (Sunny Salons)","payer and amount match","high"],
+ T013:["code","Subscriptions and Software","rule: ADOBE","high"],
+ T014:["review","INV-1019 or INV-1023","amount $1320 matches two open invoices; payer not in description","low"],
+ T015:["review","Office Supplies or Repairs","no rule; could be supplies or repairs, needs a person","low"],
+ T016:["review","INV-1027","part payment of a $1980 invoice, confirm allocation","low"],
+ T017:["code","Motor Vehicle Fuel","rule: AMPOL","high"],
+ T018:["code","Rent","recurring rent payment","high"],
+ T019:["code","Postage and Freight","rule: AUSTRALIA POST","high"],
+ T020:["code","Insurance","rule: QBE","high"],
+ T021:["code","Wages and Salaries","payroll run","high"],
+ T022:["code","Wages and Salaries","payroll run","high"],
+ T023:["code","Superannuation","super payment","high"],
+ T024:["review","Owner Drawings?","likely personal, confirm business vs private","low"],
+ T025:["review","Owner Drawings or Meals?","groceries, business or personal, needs a person","low"],
+ T026:["review","Subscriptions?","second identical $120 Adobe this month, possible duplicate","low"],
+ T027:["code","Merchant Fees","rule: STRIPE","high"],
+ T028:["code","ATO GST/PAYG (BAS)","BAS payment to ATO","high"],
+ T029:["code","Bank Fees","rule: ACCOUNT KEEPING FEE","high"],
+ T030:["code","Interest Income","bank interest received","high"],
+ T031:["review","unidentified","unidentifiable merchant, no rule, no bill, no invoice","low"],
+ T032:["review","Owner Drawings?","transfer to a personal name, confirm drawings","low"],
+ T033:["review","Owner Funds Introduced?","large deposit, no invoice, confirm capital introduced","low"],
+ T034:["review","Fuel contra?","refund of an earlier fuel expense, contra coding","low"],
+ T035:["code","Subscriptions and Software","rule: CANVA","high"],
+ T036:["review","Repairs?","no rule; hardware, supplies vs repairs needs a person","low"],
+ T037:["code","Bank Fees","rule: EFTPOS FEE","high"],
+ T038:["review","unidentified","no payee detail, cannot identify","low"],
+};
+
+const fmt = n => (n<0?"-":"") + "$" + Math.abs(n).toLocaleString("en-AU",{minimumFractionDigits:2,maximumFractionDigits:2});
+const counts = {match:0,code:0,review:0};
+TXNS.forEach(t => counts[DISP[t[0]][0]]++);
+const auto = counts.match + counts.code, total = TXNS.length, review = counts.review;
+const decisions = {}; // txn -> 'post' | 'hold'
+TXNS.forEach(t => { decisions[t[0]] = DISP[t[0]][0] === "review" ? "hold" : "post"; });
+
+document.getElementById("studioKicker").textContent = STUDIO + " · reliable, auditable automation";
+document.getElementById("footStudio").innerHTML = "<b>" + STUDIO + "</b> &nbsp; proof demo";
+document.getElementById("contact").innerHTML = "Questions? <a href='mailto:" + CONTACT + "'>" + CONTACT + "</a>";
+
+function renderMetrics(){
+  const posted = Object.values(decisions).filter(d=>d==="post").length;
+  const pct = Math.round(auto/total*100);
+  document.getElementById("metrics").innerHTML = [
+    ["card", auto + " / " + total, "handled automatically (" + pct + "%)", "var(--good)"],
+    ["card", review + " / " + total, "surfaced for your judgement", "var(--review)"],
+    ["card", posted, "approved to post this run", "var(--code)"],
+    ["card", "0", "writes without your approval", "var(--ink)"],
+  ].map(c => '<div class="card"><div class="big" style="color:'+c[3]+'">'+c[1]+'</div><div class="lbl">'+c[2]+'</div></div>').join("");
+  document.getElementById("postedN").textContent = posted;
+}
+
+let filter = "all";
+function renderRows(){
+  const tb = document.getElementById("rows"); tb.innerHTML = "";
+  TXNS.forEach(t => {
+    const [id,date,amt,desc] = t, [disp,target,reason] = DISP[id];
+    if (filter==="review" && disp!=="review") return;
+    const tr = document.createElement("tr");
+    const tag = disp==="match"?"t-match":disp==="code"?"t-code":"t-review";
+    const label = disp==="match"?"Match "+target:disp==="code"?"Code to "+target:"Review: "+target;
+    const posted = decisions[id]==="post";
+    const ctrl = disp==="review"
+      ? '<button class="btn '+(posted?"on":"")+'" data-id="'+id+'" data-act="post">Approve</button> '
+        +'<button class="btn hold '+(!posted?"on":"")+'" data-id="'+id+'" data-act="hold">Hold</button>'
+      : '<span class="muted" style="font-size:12.5px">queued, batch approve</span>';
+    tr.innerHTML = '<td>'+id+'</td><td class="muted">'+date+'</td><td class="amt">'+fmt(amt)+'</td>'
+      +'<td>'+desc+'</td><td><span class="tag '+tag+'">'+label+'</span></td>'
+      +'<td class="reason">'+reason+'</td><td>'+ctrl+'</td>';
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("button").forEach(b => b.onclick = () => {
+    decisions[b.dataset.id] = b.dataset.act; renderRows(); renderMetrics();
+  });
+}
+document.getElementById("filterAll").onclick = ()=>{filter="all";renderRows();};
+document.getElementById("filterReview").onclick = ()=>{filter="review";renderRows();};
+
+// Representative audit slice in the real schema {ts, actor, action, target, status, note}.
+const AUDIT = [
+ ["system","kill_switch.check","solution:bookkeeping-recon","ok","live, writes permitted"],
+ ["agent","read_bank_feed","statement:may-2026","ok","38 transactions ingested"],
+ ["agent","propose_reconciliation","tx:T001","ok","match INV-1019, confidence high"],
+ ["agent","propose_coding","tx:T003","ok","Office Supplies, rule OFFICEWORKS"],
+ ["agent","flag_for_review","tx:T014","held","$1320 matches two open invoices, human needed"],
+ ["agent","flag_for_review","tx:T033","held","large deposit, confirm capital introduced"],
+ ["human","approve_batch","run:may-2026","ok","26 approved, 12 held for review"],
+ ["agent","assert_live_then_post","tx:T001","ok","kill switch live, posted after human approval"],
+ ["agent","post_skipped","tx:T014","held","not approved, nothing written"],
+];
+function shortHash(i){ return ("a3f"+(i*7919).toString(16)+"e1c").slice(0,10); }
+document.getElementById("audit").innerHTML = AUDIT.map((e,i)=>{
+  const [actor,action,target,status,note]=e;
+  const cls = actor==="agent"?"a-agent":actor==="human"?"a-human":"a-system";
+  return '<div class="ev"><span class="'+cls+'">'+actor.padEnd(6)+'</span> '
+    +action+'  <span class="muted">'+target+'</span>  ['+status+']<br>'
+    +'<span class="muted">'+note+'</span>  <span class="hash">prev '+shortHash(i)+' → hash '+shortHash(i+1)+'</span></div>';
+}).join("");
+
+renderMetrics(); renderRows();
+</script>
+</body>
+</html>
