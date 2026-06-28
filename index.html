@@ -52,6 +52,13 @@
   footer{margin:46px 0 60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
   .banner{background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.3);color:var(--accent);
     border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:600}
+  .cta-wrap{margin:22px 0 4px}
+  .cta-primary{display:inline-block;background:var(--good);color:#06281d;border:1px solid var(--good);
+    border-radius:10px;padding:13px 22px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+  .cta-primary:hover{filter:brightness(1.06)}
+  .cta-note{color:var(--muted);font-size:14px;margin-top:11px}
+  .proof-cta{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px;margin:30px 0}
+  .proof-cta h2{margin-top:0}
   a{color:var(--accent)}
 </style>
 </head>
@@ -60,11 +67,15 @@
 
   <header>
     <div class="kicker" id="studioKicker">Reliable, auditable automation</div>
-    <h1>From bank statement to reconciled in Xero, with you approving every match.</h1>
-    <p class="lead">This is a live demo on synthetic data. It shows exactly what the automation proposes,
-      what it hands to you for judgement, and the tamper-evident audit trail behind every action. Nothing
-      is written to any real system here.</p>
-    <div class="banner" style="margin-top:16px">Demo only. The data below is invented (Demo Trades Pty Ltd). No client files are touched and no email is tracked.</div>
+    <h1>Bank reconciliation eats 10 to 20 hours a week of every bookkeeper's time. This hands most of that week back, and you still approve every match.</h1>
+    <p class="lead">A live demo on synthetic data. It runs the rote reconciliation pass, surfaces only the
+      handful that genuinely need your judgement, and logs every action to a tamper evident audit trail.
+      Nothing here is written to any real system.</p>
+    <div class="cta-wrap">
+      <a class="cta-primary" id="ctaTop" href="#">Worth a look?</a>
+      <div class="cta-note" id="ctaNoteTop"></div>
+    </div>
+    <div class="banner" style="margin-top:18px">Demo only. The data below is invented (Demo Trades Pty Ltd). No client files are touched and no email is tracked.</div>
   </header>
 
   <h2>The work it takes off your desk</h2>
@@ -116,6 +127,18 @@
     happened. That is the difference between automation you have to babysit and automation you can trust with a
     client's books.</p>
 
+  <div class="proof-cta">
+    <h2>See it run on a statement you already know</h2>
+    <p class="muted">The honest way to judge this is on a real client file, not invented data. Send me one bank
+      statement and I will run it through the same engine in a sandbox, then send back the proposed
+      reconciliation and the full audit log for you to check. Nothing connects to your live Xero, and a
+      registered agent stays in the loop the whole way.</p>
+    <div class="cta-wrap">
+      <a class="cta-primary" id="ctaBottom" href="#">Worth a look?</a>
+      <div class="cta-note" id="ctaNoteBottom"></div>
+    </div>
+  </div>
+
   <footer>
     <div id="footStudio"></div>
     Synthetic demonstration data only (Demo Trades Pty Ltd). Figures are illustrative of the engine's behaviour
@@ -127,9 +150,10 @@
 </div>
 
 <script>
-// ---- brand: set these two and the page is yours -------------------------------------------------
+// ---- brand: set these and the page is yours -----------------------------------------------------
 const STUDIO  = "Jordan Baillie";          // solo operator (no studio name)
 const CONTACT = "jordanbaillie@gmail.com"; // swap to your sending-domain address once it is live
+const BOOKING_URL = "https://calendly.com/jordanbaillie/30min"; // your booking link. Empty = CTAs open a pre-filled email.
 // -------------------------------------------------------------------------------------------------
 
 // Synthetic data, lifted verbatim from forge/packs/bookkeeping-au/demo-data/.
@@ -224,6 +248,24 @@ TXNS.forEach(t => { decisions[t[0]] = DISP[t[0]][0] === "review" ? "hold" : "pos
 document.getElementById("studioKicker").textContent = STUDIO + " · reliable, auditable automation";
 document.getElementById("footStudio").innerHTML = "<b>" + STUDIO + "</b> &nbsp; proof demo";
 document.getElementById("contact").innerHTML = "Questions? <a href='mailto:" + CONTACT + "'>" + CONTACT + "</a>";
+
+// One dominant action per CTA; the reply path sits quietly beneath it. If a booking link is set it leads,
+// otherwise the button opens a pre-filled email so the action always works.
+const MAILTO = "mailto:" + CONTACT
+  + "?subject=" + encodeURIComponent("Recon demo: worth a look?")
+  + "&body=" + encodeURIComponent("Hi Jordan,\n\nI had a look at the demo. ");
+function wireCta(btnId, noteId){
+  const btn = document.getElementById(btnId), note = document.getElementById(noteId);
+  if (BOOKING_URL){
+    btn.href = BOOKING_URL; btn.target = "_blank"; btn.rel = "noopener"; btn.textContent = "Book a quick call";
+    note.innerHTML = "Prefer to write? <a href='" + MAILTO + "'>Email me instead</a>, or just reply to the message that brought you here.";
+  } else {
+    btn.href = MAILTO; btn.textContent = "Worth a look?";
+    note.innerHTML = "Opens a reply to me, or just reply to the email that brought you here.";
+  }
+}
+wireCta("ctaTop", "ctaNoteTop");
+wireCta("ctaBottom", "ctaNoteBottom");
 
 function renderMetrics(){
   const posted = Object.values(decisions).filter(d=>d==="post").length;
